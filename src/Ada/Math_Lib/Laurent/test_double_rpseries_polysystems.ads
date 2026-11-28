@@ -19,6 +19,15 @@ package Test_Double_rpSeries_PolySystems is
   --   and coefficient series truncated at index tdx,
   --   for a system of dim equations.
 
+  procedure Test_Newton_Homotopy ( dim,tdx,nbr : in integer32 );
+
+  -- DESCRIPTION :
+  --   Generates a random system p of dimension dim,
+  --   of nbr monomials in every polynomial,
+  --   with series truncated at index tdx.
+  --   Then defines the system q(x) = p(x) - p(s) for a random series s
+  --   and tests the evaluation q(s).
+
   procedure Main;
 
   -- DESCRIPTION :

@@ -83,11 +83,14 @@ package body Test_Double_rpSeries_Polynomials is
     Write_Terms(p);
   end Write;
 
-  function Random_Polynomial ( dim,tdx,nbr,low,upp : integer32 ) return Poly is
+  function Random_Polynomial
+             ( dim,tdx,nbr,low,upp : integer32;
+               incpwr : double_float := 0.0 ) return Poly is
 
     use Test_Double_rpSeries_Monomials;
 
-    mons : Monomial_Array(1..nbr) := Random_Monomials(nbr,dim,tdx,low,upp);
+    mons : Monomial_Array(1..nbr)
+         := Random_Monomials(nbr,dim,tdx,low,upp,incpwr);
     res : constant Poly := Make(mons);
   
   begin

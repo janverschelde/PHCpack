@@ -1,4 +1,5 @@
 with Standard_Integer_Numbers;          use Standard_Integer_Numbers;
+with Standard_Floating_Numbers;         use Standard_Floating_Numbers;
 with Double_rpSeries_Monomials;         use Double_rpSeries_Monomials;
 with Double_rpSeries_Polynomials;       use Double_rpSeries_Polynomials;
 
@@ -29,7 +30,9 @@ package Test_Double_rpSeries_Polynomials is
   -- DESCRIPTION :
   --   Writes the monomials in p.
 
-  function Random_Polynomial ( dim,tdx,nbr,low,upp : integer32 ) return Poly;
+  function Random_Polynomial
+             ( dim,tdx,nbr,low,upp : integer32;
+               incpwr : double_float := 0.0 ) return Poly;
 
   -- DESCRIPTION :
   --   Returns a random polynomial with dim variables,
