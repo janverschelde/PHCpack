@@ -2,18 +2,27 @@ with Ada.Text_IO;                       use Ada.Text_IO;
 with Communications_with_User;
 with Standard_Natural_Numbers;          use Standard_Natural_Numbers;
 with Standard_Integer_Numbers_IO;       use Standard_Integer_Numbers_IO;
+with Standard_Floating_Numbers;         use Standard_Floating_Numbers;
+with Standard_Floating_Numbers_IO;      use Standard_Floating_Numbers_IO;
+with Standard_Complex_Numbers;          use Standard_Complex_Numbers;
 with Standard_Random_Numbers;
 with Standard_Integer_Vectors;
+with Standard_Complex_Matrices;
+with Standard_Floating_Vectors;
+with Standard_Floating_VecVecs;
+with Standard_Floating_VecVecs_IO;
+with Standard_Complex_VecVecs;
+with Standard_Complex_VecVecs_IO;
+with Standard_Complex_Laur_JacoMats;
 with Double_Real_Power_Series;
-with Double_rpSeries_Vectors;
-with Double_rpSeries_Polynomials;
 with Double_rpSeries_PolyFunctions;
 with Test_Double_rpSeries_Arithmetic;
 with Test_Double_rpSeries_Polynomials;
+with Test_rpSeries_LU_Solver;
 
 package body Test_Double_rpSeries_PolySystems is
 
-  procedure Write ( p : in Laur_Sys ) is
+  procedure Write ( p : in Double_rpSeries_PolySystems.Laur_Sys ) is
   begin
     for i in p'range loop
       put("polynomial "); put(i,1); put_line(" :");
@@ -23,7 +32,7 @@ package body Test_Double_rpSeries_PolySystems is
 
   procedure Test_Random_Make ( dim,tdx,nbr : in integer32 ) is
 
-    p : Laur_Sys(1..dim);
+    p : Double_rpSeries_PolySystems.Laur_Sys(1..dim);
 
     use Test_Double_rpSeries_Polynomials;
 
@@ -34,16 +43,16 @@ package body Test_Double_rpSeries_PolySystems is
     Write(p);
   end Test_Random_Make;
 
-  procedure Test_Newton_Homotopy ( dim,tdx,nbr : in integer32 ) is
+  function Make_Newton_Homotopy
+             ( dim,tdx,nbr : integer32;
+               x : Double_rpSeries_Vectors.Vector )
+             return Double_rpSeries_PolySystems.Laur_Sys is
 
-    use Test_Double_rpSeries_Arithmetic;
     use Double_rpSeries_Polynomials;
     use Test_Double_rpSeries_Polynomials;
 
-    p,q : Laur_Sys(1..dim);
-    x : Double_rpSeries_Vectors.Vector(1..dim)
-      := Random_Series_Vector(1,dim,tdx,1.0);
-    y,z : Double_rpSeries_Vectors.Vector(1..dim);
+    res,p : Double_rpSeries_PolySystems.Laur_Sys(1..dim);
+    y : Double_rpSeries_Vectors.Vector(1..dim);
     t : Term;
 
   begin
@@ -52,18 +61,158 @@ package body Test_Double_rpSeries_PolySystems is
       p(i) := Random_Polynomial(dim,tdx,nbr,0,9,1.0);
       y(i) := Double_rpSeries_PolyFunctions.Eval(p(i),x);
       Double_Real_Power_Series.Copy(y(i),t.cf);
-      q(i) := p(i) - t;
+      res(i) := p(i) - t;
       Double_Real_Power_Series.Clear(t.cf);
     end loop;
+    Double_rpSeries_Vectors.Clear(y);
+    Double_rpSeries_PolySystems.Clear(p);
+    return res;
+  end Make_Newton_Homotopy;
+
+  function Constant_Coefficients
+             ( x : Double_rpSeries_Vectors.Vector )
+             return Standard_Complex_Vectors.Vector is
+
+    res : Standard_Complex_Vectors.Vector(x'range);
+
+  begin
+    for i in res'range loop
+      res(i) := x(i).cff(0);
+    end loop;
+    return res;
+  end Constant_Coefficients;
+
+  function Constant_Coefficient_Terms 
+             ( p : Double_rpSeries_Polynomials.Poly ) 
+             return Standard_Complex_Laurentials.Poly is
+
+    res : Standard_Complex_Laurentials.Poly
+        := Standard_Complex_Laurentials.Null_Poly;
+
+    procedure Visit_Term ( t : in Double_rpSeries_Polynomials.Term;
+                           continue : out boolean ) is
+
+      rt : Standard_Complex_Laurentials.Term;
+
+    begin
+      rt.cf := t.cf.cff(0);
+      rt.dg := new Standard_Integer_Vectors.Vector'(t.dg'range => 0);
+      for i in t.dg'range loop
+        rt.dg(i) := t.dg(i);
+      end loop;
+      Standard_Complex_Laurentials.Add(res,rt);
+      Standard_Complex_Laurentials.Clear(rt);
+      continue := true;
+    end Visit_Term;
+    procedure Visit_Terms is
+      new Double_rpSeries_Polynomials.Visiting_Iterator(Visit_Term);
+
+  begin
+    Visit_Terms(p);
+    return res;
+  end Constant_Coefficient_Terms;
+ 
+  function Constant_Coefficient_Terms 
+             ( p : Double_rpSeries_PolySystems.Laur_Sys ) 
+             return Standard_Complex_Laur_Systems.Laur_Sys is
+
+    res : Standard_Complex_Laur_Systems.Laur_Sys(p'range);
+
+  begin
+    for i in p'range loop
+      res(i) := Constant_Coefficient_Terms(p(i));
+    end loop;
+    return res;
+  end Constant_Coefficient_Terms;
+
+  procedure Test_Newton_Homotopy ( dim,tdx,nbr : in integer32 ) is
+
+    x : Double_rpSeries_Vectors.Vector(1..dim)
+      := Test_Double_rpSeries_Arithmetic.Random_Series_Vector(1,dim,tdx,1.0);
+    q : Double_rpSeries_PolySystems.Laur_Sys(1..dim)
+      := Make_Newton_Homotopy(dim,tdx,nbr,x);
+    y : Double_rpSeries_Vectors.Vector(1..dim);
+
+  begin
     put_line("-> a random Newton homotopy :"); Write(q);
     for i in q'range loop
-      z(i) := Double_rpSeries_PolyFunctions.Eval(q(i),x);
+      y(i) := Double_rpSeries_PolyFunctions.Eval(q(i),x);
     end loop;
-    put_line("a random vector :"); Write(x);
-    put_line("its value at the Newton homotopy :"); Write(z);
+    put_line("a random vector :");
+    Test_Double_rpSeries_Arithmetic.Write(x);
+    put_line("its value at the Newton homotopy :");
+    Test_Double_rpSeries_Arithmetic.Write(y);
     Double_rpSeries_Vectors.Clear(x);
     Double_rpSeries_Vectors.Clear(y);
+    Double_rpSeries_PolySystems.Clear(q);
   end Test_Newton_Homotopy;
+
+  procedure Test_Newton_Steps ( dim,tdx,nbr : in integer32 ) is
+
+    x : Double_rpSeries_Vectors.Vector(1..dim)
+      := Test_Double_rpSeries_Arithmetic.Random_Series_Vector(1,dim,tdx,1.0);
+    q : Double_rpSeries_PolySystems.Laur_Sys(1..dim)
+      := Make_Newton_Homotopy(dim,tdx,nbr,x);
+    dx,qx : Double_rpSeries_Vectors.Vector(1..dim);
+    x0 : constant Standard_Complex_Vectors.Vector(1..dim)
+       := Constant_Coefficients(x);
+    q0 : Standard_Complex_Laur_Systems.Laur_Sys(1..dim)
+       := Constant_Coefficient_Terms(q);
+    jm : Standard_Complex_Laur_JacoMats.Jaco_Mat(1..dim,1..dim)
+       := Standard_Complex_Laur_JacoMats.Create(q0);
+    A0 : constant Standard_Complex_Matrices.Matrix(1..dim,1..dim)
+       := Standard_Complex_Laur_JacoMats.Eval(jm,x0);
+    Bcff,Xcff : Standard_Complex_VecVecs.VecVec(1..dim);
+    Bpwr,Xpwr : Standard_Floating_VecVecs.VecVec(1..dim);
+    err : double_float;
+
+  begin
+    for i in dx'range loop
+      dx(i) := Double_Real_Power_Series.Make(x(i).cff(0),tdx);
+    end loop;
+    for i in q'range loop
+      qx(i) := Double_rpSeries_PolyFunctions.Eval(q(i),dx);
+    end loop;
+    put_line("the random vector x :");
+    Test_Double_rpSeries_Arithmetic.Write(x);
+    put_line("the constant coefficients of x :");
+    Test_Double_rpSeries_Arithmetic.Write(dx);
+    put_line("the value of its constant coefficients :");
+    Test_Double_rpSeries_Arithmetic.Write(qx);
+    for i in qx'range loop
+      Bcff(i) := new Standard_Complex_Vectors.Vector(qx(i).cff'range);
+      for j in qx(i).cff'range loop
+        Bcff(i)(j) := qx(i).cff(j);
+      end loop;
+      Bpwr(i) := new Standard_Floating_Vectors.Vector(qx(i).pwt'range);
+      for j in qx(i).pwt'range loop
+        Bpwr(i)(j) := qx(i).pwt(j);
+      end loop;
+    end loop;
+    Test_rpSeries_LU_Solver.Solve_Linear_System(A0,Bcff,Bpwr,Xcff,Xpwr);
+    put_line("The computed coefficients of the solution series :");
+    Standard_Complex_VecVecs_IO.put_line(Xcff);
+    put_line("The computed powers of the solution series :");
+    Standard_Floating_VecVecs_IO.put_line(Xpwr);
+    for i in dx'range loop
+      for j in Xpwr(i)'range loop
+        dx(i).cff(j) := -Xcff(i)(j);
+        dx(i).pwt(j) := Xpwr(i)(j);
+      end loop;
+    end loop;
+    put_line("the series dx :");
+    Test_Double_rpSeries_Arithmetic.Write(dx);
+    put_line("the series x :");
+    Test_Double_rpSeries_Arithmetic.Write(x);
+    err := Test_Double_rpSeries_Arithmetic.Difference_Sum(dx,x);
+    put("-> the error :"); put(err,3); new_line;
+    Double_rpSeries_Vectors.Clear(x);
+    Double_rpSeries_Vectors.Clear(dx);
+    Double_rpSeries_Vectors.Clear(qx);
+    Standard_Complex_Laur_Systems.Clear(q0);
+    Standard_Complex_Laur_JacoMats.Clear(jm);
+    Double_rpSeries_PolySystems.Clear(q);
+  end Test_Newton_Steps;
 
   procedure Main is
 
@@ -84,14 +233,16 @@ package body Test_Double_rpSeries_PolySystems is
     put("Give the number of monomials : "); get(nbr);
     new_line;
     put_line("MENU to test systems with series coefficients :");
-    put_line("  1. make a random systeml");
+    put_line("  1. make a random system");
     put_line("  2. test a random Newton homotopy");
-    put("Type 1 or 2 to select a test : ");
-    Communications_with_User.Ask_Alternative(ans,"12");
+    put_line("  3. test Newton steps on random homotopy");
+    put("Type 1, 2, or 3 to select a test : ");
+    Communications_with_User.Ask_Alternative(ans,"123");
     new_line;
     case ans is
       when '1' => Test_Random_Make(dim,tdx,nbr);
       when '2' => Test_Newton_Homotopy(dim,tdx,nbr);
+      when '3' => Test_Newton_Steps(dim,tdx,nbr);
       when others => null;
     end case;
     new_line;

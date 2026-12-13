@@ -49,6 +49,29 @@ package Test_Double_rpSeries_Arithmetic is
   -- DESCRIPTION :
   --   Writes all series in v.
 
+  function Difference_Sum
+             ( x,y : Double_Real_Power_Series.Series ) return double_float;
+  function Difference_Sum
+             ( x,y : Double_Real_Power_Series.Link_to_Series )
+             return double_float;
+
+  -- DESCRIPTION :
+  --   Returns the sum of the differences between the coefficients
+  --   and the power of the series x and y.
+
+  -- REQUIRED : x.cff'range = y'cff'range, x.pwt'range = y.pwt'range.
+
+  function Difference_Sum
+             ( x,y : Double_rpSeries_Vectors.Vector ) return double_float;
+  function Difference_Sum
+             ( x,y : Double_rpSeries_Vectors.Link_to_Vector )
+             return double_float;
+
+  -- DESCRIPTION :
+  --   Returns the Difference_Sum of all components in x and y.
+
+  -- REQUIRED : x'range = y'range.
+
   procedure SQRT_Newton_Step
               ( x,A : in Double_Real_Power_Series.Link_to_Series;
                 fx,dx : in out Double_Real_Power_Series.Link_to_Series );

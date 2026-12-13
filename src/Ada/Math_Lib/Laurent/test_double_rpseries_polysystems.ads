@@ -1,5 +1,10 @@
 with Standard_Integer_Numbers;          use Standard_Integer_Numbers;
-with Double_rpSeries_PolySystems;       use Double_rpSeries_PolySystems;
+with Standard_Complex_Vectors;
+with Standard_Complex_Laurentials;
+with Standard_Complex_Laur_Systems;
+with Double_rpSeries_Vectors;
+with Double_rpSeries_Polynomials;
+with Double_rpSeries_PolySystems;
 
 package Test_Double_rpSeries_PolySystems is
 
@@ -7,10 +12,38 @@ package Test_Double_rpSeries_PolySystems is
 --   Tests the operations on Laurent polynomial systems with coefficients
 --   that are series with real exponents.
 
-  procedure Write ( p : in Laur_Sys );
+  procedure Write ( p : in Double_rpSeries_PolySystems.Laur_Sys );
 
   -- DESCRIPTION :
   --   Writes the polynomial system p.
+
+  function Make_Newton_Homotopy
+             ( dim,tdx,nbr : integer32;
+               x : Double_rpSeries_Vectors.Vector )
+             return Double_rpSeries_Polysystems.Laur_Sys;
+
+  -- DESCRIPTION :
+  --   Returns a system of dimension dim, with coefficients series
+  --   truncated at index tdx, and nbr monomials in every polynomial,
+  --   that has x as its solution.
+
+  function Constant_Coefficients
+             ( x : Double_rpSeries_Vectors.Vector )
+             return Standard_Complex_Vectors.Vector;
+
+  -- DESCRIPTION :
+  --   Returns the vector of complex coefficients of x.
+
+  function Constant_Coefficient_Terms 
+             ( p : Double_rpSeries_Polynomials.Poly ) 
+             return Standard_Complex_Laurentials.Poly;
+  function Constant_Coefficient_Terms 
+             ( p : Double_rpSeries_PolySystems.Laur_Sys ) 
+             return Standard_Complex_Laur_Systems.Laur_Sys;
+
+  -- DESCRIPTION :
+  --   Returns the polynomials with only the constant coefficient
+  --   in each series coefficient of p.
 
   procedure Test_Random_Make ( dim,tdx,nbr : in integer32 );
 
@@ -27,6 +60,12 @@ package Test_Double_rpSeries_PolySystems is
   --   with series truncated at index tdx.
   --   Then defines the system q(x) = p(x) - p(s) for a random series s
   --   and tests the evaluation q(s).
+
+  procedure Test_Newton_Steps ( dim,tdx,nbr : in integer32 );
+
+  -- DESCRIPTION :
+  --   Generates a random Newton homotopy and then attempts to
+  --   recover the solution with Newton's method.
 
   procedure Main;
 

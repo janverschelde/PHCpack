@@ -97,6 +97,57 @@ package body Test_Double_rpSeries_Arithmetic is
     end if;
   end Write;
 
+  function Difference_Sum
+             ( x,y : Double_Real_Power_Series.Series ) return double_float is
+
+    res : double_float := AbsVal(x.cff(0) - y.cff(0));
+
+  begin
+    for i in x.pwt'range loop
+      res := res + AbsVal(x.cff(i) - y.cff(i));
+      res := res + abs(x.pwt(i) - y.pwt(i));
+    end loop;
+    return res;
+  end Difference_Sum;
+
+  function Difference_Sum
+             ( x,y : Double_Real_Power_Series.Link_to_Series )
+             return double_float is
+
+    use Double_Real_Power_Series;
+
+  begin
+    if x = null or y = null
+     then return 1.0;
+     else return Difference_Sum(x.all,y.all);
+    end if;
+  end Difference_Sum;
+
+  function Difference_Sum
+             ( x,y : Double_rpSeries_Vectors.Vector ) return double_float is
+
+    res : double_float := 0.0;
+
+  begin
+    for i in x'range loop
+      res := res + Difference_Sum(x(i),y(i));
+    end loop;
+    return res;
+  end Difference_Sum;
+
+  function Difference_Sum
+             ( x,y : Double_rpSeries_Vectors.Link_to_Vector )
+             return double_float is
+
+    use Double_rpSeries_Vectors;
+
+  begin
+    if x = null or y = null
+     then return 1.0;
+     else return Difference_Sum(x.all,y.all);
+    end if;
+  end Difference_Sum;
+
   procedure SQRT_Newton_Step
               ( x,A : in Double_Real_Power_Series.Link_to_Series;
                 fx,dx : in out Double_Real_Power_Series.Link_to_Series ) is

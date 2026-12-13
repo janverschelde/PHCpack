@@ -1,3 +1,10 @@
+Sun 13 Dec 2026 : extended test_double_rpseries_arithmetic with functions
+  to compute the difference sum.  Test_double_rpseries_polysystems tests
+  the most regular case of a Newton homotopy for real power series.
+
+Sat 12 Dec 2026 : in test_double_rpseries_polysystems, started development
+  of Newton's method on a random Newton homotopy.
+
 Sat 28 Nov 2026 : adjusted order in double_real_power_series.adb so that
   in case of a zero series, the order is correctly set.
   To test_double_rpseries_polynomials, added a test on a Newton homotopy.
