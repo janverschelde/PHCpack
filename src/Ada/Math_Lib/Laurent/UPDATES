@@ -1,3 +1,6 @@
+Mon 14 Dec 2026 : check added in test_rpseries_lu_solver.adb to prevent
+  index error.
+
 Sun 13 Dec 2026 : extended test_double_rpseries_arithmetic with functions
   to compute the difference sum.  Test_double_rpseries_polysystems tests
   the most regular case of a Newton homotopy for real power series.

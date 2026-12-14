@@ -204,8 +204,10 @@ package body Test_rpSeries_LU_Solver is
       for i in 1..dim loop
         if absVal(rhs(i)) > tolzero then
           next(i) := next(i) + 1;
-          cff(i)(next(i)) := rhs(i);
-          pwr(i)(next(i)) := Xpwr;
+          if (next(i) <= cff(i)'last) then
+            cff(i)(next(i)) := rhs(i);
+            pwr(i)(next(i)) := Xpwr;
+          end if;
         end if;
       end loop;
     end loop;
