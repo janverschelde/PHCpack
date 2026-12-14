@@ -2,6 +2,7 @@ with Standard_Integer_Numbers;          use Standard_Integer_Numbers;
 with Standard_Complex_Vectors;
 with Standard_Complex_Laurentials;
 with Standard_Complex_Laur_Systems;
+with Double_Real_Power_Series;
 with Double_rpSeries_Vectors;
 with Double_rpSeries_Polynomials;
 with Double_rpSeries_PolySystems;
@@ -17,6 +18,13 @@ package Test_Double_rpSeries_PolySystems is
   -- DESCRIPTION :
   --   Writes the polynomial system p.
 
+  function Random_Make ( dim,tdx,nbr : in integer32 ) 
+                       return Double_rpSeries_PolySystems.Laur_Sys;
+
+  -- DESCRIPTION :
+  --   Returns a random system of dimensiom dim, with series truncated
+  --   at index idx, and nbr monomials in every polynomial.
+
   function Make_Newton_Homotopy
              ( dim,tdx,nbr : integer32;
                x : Double_rpSeries_Vectors.Vector )
@@ -26,6 +34,34 @@ package Test_Double_rpSeries_PolySystems is
   --   Returns a system of dimension dim, with coefficients series
   --   truncated at index tdx, and nbr monomials in every polynomial,
   --   that has x as its solution.
+
+  function Make_Factor
+             ( dim,idx : integer32;
+               s : Double_Real_Power_Series.Series )
+             return Double_rpSeries_Polynomials.Poly;
+
+  -- DESCRIPTION :
+  --   Returns the factor x(idx) - s,
+  --   as a polynomial in dim many variables.
+
+  function Make_Factors
+             ( s : Double_rpSeries_Vectors.Vector )
+             return Double_rpSeries_PolySystems.Laur_Sys;
+
+  -- DESCRIPTION :
+  --   Returns the system where the k-th equation is x(k) - s(k),
+  --   for k in s'range.
+
+  function Make_Product_Homotopy
+             ( dim,tdx,nbr : integer32;
+               x : Double_rpSeries_Vectors.Vector )
+             return Double_rpSeries_PolySystems.Laur_Sys;
+
+  -- DESCRIPTION :
+  --   Returns a product homotopy where the series x are in factors
+  --   multiplied with nbr monomials with series truncated at index tdx.
+
+  -- REQUIRED : x'range = 1..dim.
 
   function Constant_Coefficients
              ( x : Double_rpSeries_Vectors.Vector )
@@ -61,10 +97,34 @@ package Test_Double_rpSeries_PolySystems is
   --   Then defines the system q(x) = p(x) - p(s) for a random series s
   --   and tests the evaluation q(s).
 
+  procedure Test_Product_Homotopy ( dim,tdx,nbr : in integer32 );
+
+  -- DESCRIPTION :
+  --   Generates a random system p of dimension dim,
+  --   of nbr monomials in every polynomial,
+  --   with series truncated at index tdx, and then multiplies
+  --   the k-th polynomial with the factor x(k) - z(k),
+  --   where z(k) is the k-th component of a random series solution.
+  --   Tests whether the random series solution gives a zero residual.
+
+  procedure Newton_Step ( q : in Double_rpSeries_PolySystems.Laur_Sys;
+                          x : in Double_rpSeries_Vectors.Vector;
+                          tdx : in integer32 );
+
+  -- DESCRIPTION :
+  --   Does one Newton step on the system with series coefficients
+  --   truncated at index tdx, starting at the constants of x.
+
   procedure Test_Newton_Steps ( dim,tdx,nbr : in integer32 );
 
   -- DESCRIPTION :
   --   Generates a random Newton homotopy and then attempts to
+  --   recover the solution with Newton's method.
+
+  procedure Test_Product_Steps ( dim,tdx,nbr : in integer32 );
+
+  -- DESCRIPTION :
+  --   Generates a random product homotopy and then attempts to
   --   recover the solution with Newton's method.
 
   procedure Main;

@@ -14,7 +14,6 @@ with Standard_Floating_VecVecs_IO;
 with Standard_Complex_VecVecs;
 with Standard_Complex_VecVecs_IO;
 with Standard_Complex_Laur_JacoMats;
-with Double_Real_Power_Series;
 with Double_rpSeries_PolyFunctions;
 with Test_Double_rpSeries_Arithmetic;
 with Test_Double_rpSeries_Polynomials;
@@ -30,17 +29,28 @@ package body Test_Double_rpSeries_PolySystems is
     end loop;
   end Write;
 
-  procedure Test_Random_Make ( dim,tdx,nbr : in integer32 ) is
+  function Random_Make ( dim,tdx,nbr : in integer32 ) 
+                       return Double_rpSeries_PolySystems.Laur_Sys is
 
-    p : Double_rpSeries_PolySystems.Laur_Sys(1..dim);
+    res : Double_rpSeries_PolySystems.Laur_Sys(1..dim);
 
     use Test_Double_rpSeries_Polynomials;
 
   begin
     for i in 1..dim loop
-      p(i) := Random_Polynomial(dim,tdx,nbr,0,9,1.0);
+      res(i) := Random_Polynomial(dim,tdx,nbr,0,9,1.0);
     end loop;
+    return res;
+  end Random_Make;
+
+  procedure Test_Random_Make ( dim,tdx,nbr : in integer32 ) is
+
+    p : Double_rpSeries_PolySystems.Laur_Sys(1..dim)
+      := Random_Make(dim,tdx,nbr);
+
+  begin
     Write(p);
+    Double_rpSeries_PolySystems.Clear(p);
   end Test_Random_Make;
 
   function Make_Newton_Homotopy
@@ -68,6 +78,61 @@ package body Test_Double_rpSeries_PolySystems is
     Double_rpSeries_PolySystems.Clear(p);
     return res;
   end Make_Newton_Homotopy;
+
+  function Make_Factor
+             ( dim,idx : integer32;
+               s : Double_Real_Power_Series.Series )
+             return Double_rpSeries_Polynomials.Poly is
+
+    res : Double_rpSeries_Polynomials.Poly;
+    trm : Double_rpSeries_Polynomials.Term;
+    deg : Standard_Integer_Vectors.Vector(1..dim) := (1..dim => 0);
+
+  begin
+    deg(idx) := 1;
+    trm.cf := Double_Real_Power_Series.make(1);
+    trm.dg := new Standard_Integer_Vectors.Vector'(deg);
+    res := Double_rpSeries_Polynomials.Create(trm);
+    trm.dg(idx) := 0;
+    trm.cf := new Double_Real_Power_Series.Series'(s);
+    Double_rpSeries_Polynomials.sub(res,trm);
+    Double_rpSeries_Polynomials.Clear(trm);
+    return res;
+  end Make_Factor;
+
+  function Make_Factors
+             ( s : Double_rpSeries_Vectors.Vector )
+             return Double_rpSeries_PolySystems.Laur_Sys is
+
+    res : Double_rpSeries_PolySystems.Laur_Sys(s'range);
+
+  begin
+    for k in s'range loop
+      res(k) := Make_Factor(s'last,k,s(k).all);
+    end loop;
+    return res;
+  end Make_Factors;
+
+  function Make_Product_Homotopy
+             ( dim,tdx,nbr : integer32;
+               x : Double_rpSeries_Vectors.Vector )
+             return Double_rpSeries_PolySystems.Laur_Sys is
+
+    res : Double_rpSeries_PolySystems.Laur_Sys(1..dim);
+    q : Double_rpSeries_PolySystems.Laur_Sys(1..dim)
+      := Random_Make(dim,tdx,nbr);
+    f : Double_rpSeries_PolySystems.Laur_Sys(1..dim) := Make_Factors(x);
+
+    use Double_rpSeries_Polynomials;
+    
+  begin
+    for i in res'range loop
+      res(i) := f(i)*q(i);
+    end loop;
+    Double_rpSeries_PolySystems.Clear(f);
+    Double_rpSeries_PolySystems.Clear(q);
+    return res;
+  end Make_Product_Homotopy;
 
   function Constant_Coefficients
              ( x : Double_rpSeries_Vectors.Vector )
@@ -147,12 +212,32 @@ package body Test_Double_rpSeries_PolySystems is
     Double_rpSeries_PolySystems.Clear(q);
   end Test_Newton_Homotopy;
 
-  procedure Test_Newton_Steps ( dim,tdx,nbr : in integer32 ) is
+  procedure Test_Product_Homotopy ( dim,tdx,nbr : in integer32 ) is
 
     x : Double_rpSeries_Vectors.Vector(1..dim)
       := Test_Double_rpSeries_Arithmetic.Random_Series_Vector(1,dim,tdx,1.0);
-    q : Double_rpSeries_PolySystems.Laur_Sys(1..dim)
-      := Make_Newton_Homotopy(dim,tdx,nbr,x);
+    p : Double_rpSeries_PolySystems.Laur_Sys(1..dim)
+      := Make_Product_Homotopy(dim,tdx,nbr,x);
+    y : Double_rpSeries_Vectors.Vector(1..dim);
+
+  begin
+    for i in p'range loop
+      y(i) := Double_rpSeries_PolyFunctions.Eval(p(i),x);
+    end loop;
+    put_line("a random vector :");
+    Test_Double_rpSeries_Arithmetic.Write(x);
+    put_line("its value at the product homotopy :");
+    Test_Double_rpSeries_Arithmetic.Write(y);
+    Double_rpSeries_Vectors.Clear(x);
+    Double_rpSeries_Vectors.Clear(y);
+    Double_rpSeries_PolySystems.Clear(p);
+  end Test_Product_Homotopy;
+
+  procedure Newton_Step ( q : in Double_rpSeries_PolySystems.Laur_Sys;
+                          x : in Double_rpSeries_Vectors.Vector;
+                          tdx : in integer32 ) is
+
+    dim : constant integer32 := x'last;
     dx,qx : Double_rpSeries_Vectors.Vector(1..dim);
     x0 : constant Standard_Complex_Vectors.Vector(1..dim)
        := Constant_Coefficients(x);
@@ -206,13 +291,37 @@ package body Test_Double_rpSeries_PolySystems is
     Test_Double_rpSeries_Arithmetic.Write(x);
     err := Test_Double_rpSeries_Arithmetic.Difference_Sum(dx,x);
     put("-> the error :"); put(err,3); new_line;
-    Double_rpSeries_Vectors.Clear(x);
     Double_rpSeries_Vectors.Clear(dx);
     Double_rpSeries_Vectors.Clear(qx);
     Standard_Complex_Laur_Systems.Clear(q0);
     Standard_Complex_Laur_JacoMats.Clear(jm);
+  end Newton_Step;
+
+  procedure Test_Newton_Steps ( dim,tdx,nbr : in integer32 ) is
+
+    x : Double_rpSeries_Vectors.Vector(1..dim)
+      := Test_Double_rpSeries_Arithmetic.Random_Series_Vector(1,dim,tdx,1.0);
+    q : Double_rpSeries_PolySystems.Laur_Sys(1..dim)
+      := Make_Newton_Homotopy(dim,tdx,nbr,x);
+
+  begin
+    Newton_Step(q,x,tdx);
+    Double_rpSeries_Vectors.Clear(x);
     Double_rpSeries_PolySystems.Clear(q);
   end Test_Newton_Steps;
+
+  procedure Test_Product_Steps ( dim,tdx,nbr : in integer32 ) is
+
+    x : Double_rpSeries_Vectors.Vector(1..dim)
+      := Test_Double_rpSeries_Arithmetic.Random_Series_Vector(1,dim,tdx,1.0);
+    q : Double_rpSeries_PolySystems.Laur_Sys(1..dim)
+      := Make_Product_Homotopy(dim,tdx,nbr,x);
+
+  begin
+    Newton_Step(q,x,tdx);
+    Double_rpSeries_Vectors.Clear(x);
+    Double_rpSeries_PolySystems.Clear(q);
+  end Test_Product_Steps;
 
   procedure Main is
 
@@ -236,13 +345,17 @@ package body Test_Double_rpSeries_PolySystems is
     put_line("  1. make a random system");
     put_line("  2. test a random Newton homotopy");
     put_line("  3. test Newton steps on random homotopy");
-    put("Type 1, 2, or 3 to select a test : ");
-    Communications_with_User.Ask_Alternative(ans,"123");
+    put_line("  4. test a random product homotopy");
+    put_line("  5. test Newton steps on a random product homotopy");
+    put("Type 1, 2, 3, 4, or 5 to select a test : ");
+    Communications_with_User.Ask_Alternative(ans,"12345");
     new_line;
     case ans is
       when '1' => Test_Random_Make(dim,tdx,nbr);
       when '2' => Test_Newton_Homotopy(dim,tdx,nbr);
       when '3' => Test_Newton_Steps(dim,tdx,nbr);
+      when '4' => Test_Product_Homotopy(dim,tdx,nbr);
+      when '5' => Test_Product_Steps(dim,tdx,nbr);
       when others => null;
     end case;
     new_line;
