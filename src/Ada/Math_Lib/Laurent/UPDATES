@@ -1,5 +1,6 @@
 Tue 15 Dec 2026 : instantiated double_rpseries_jacomatrices, which required
   double_rpseries_vecvecs and double_rpseries_polysysfun.
+  Extended test_double_rpseries_polysystems to test product homotopies.
 
 Mon 14 Dec 2026 : check added in test_rpseries_lu_solver.adb to prevent
   index error.  To test_double_rpseries_polysystems, added tests on 

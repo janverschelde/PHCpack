@@ -2,19 +2,23 @@ with Ada.Text_IO;                       use Ada.Text_IO;
 with Communications_with_User;
 with Standard_Natural_Numbers;          use Standard_Natural_Numbers;
 with Standard_Integer_Numbers_IO;       use Standard_Integer_Numbers_IO;
-with Standard_Floating_Numbers;         use Standard_Floating_Numbers;
 with Standard_Floating_Numbers_IO;      use Standard_Floating_Numbers_IO;
 with Standard_Complex_Numbers;          use Standard_Complex_Numbers;
+-- with Standard_Complex_Numbers_IO;
 with Standard_Random_Numbers;
 with Standard_Integer_Vectors;
-with Standard_Complex_Matrices;
 with Standard_Floating_Vectors;
 with Standard_Floating_VecVecs;
 with Standard_Floating_VecVecs_IO;
+-- with Standard_Floating_Matrices;
 with Standard_Complex_VecVecs;
 with Standard_Complex_VecVecs_IO;
+with Standard_Complex_Matrices;
 with Standard_Complex_Laur_JacoMats;
+-- with Double_rpSeries_Matrices;
+-- with Double_Linear_rpSeries_Solver;
 with Double_rpSeries_PolyFunctions;
+-- with Double_rpSeries_JacoMatrices;
 with Test_Double_rpSeries_Arithmetic;
 with Test_Double_rpSeries_Polynomials;
 with Test_rpSeries_LU_Solver;
@@ -233,9 +237,9 @@ package body Test_Double_rpSeries_PolySystems is
     Double_rpSeries_PolySystems.Clear(p);
   end Test_Product_Homotopy;
 
-  procedure Newton_Step ( q : in Double_rpSeries_PolySystems.Laur_Sys;
-                          x : in Double_rpSeries_Vectors.Vector;
-                          tdx : in integer32 ) is
+  procedure Newton_LU_Step ( q : in Double_rpSeries_PolySystems.Laur_Sys;
+                             x : in Double_rpSeries_Vectors.Vector;
+                             tdx : in integer32 ) is
 
     dim : constant integer32 := x'last;
     dx,qx : Double_rpSeries_Vectors.Vector(1..dim);
@@ -295,7 +299,131 @@ package body Test_Double_rpSeries_PolySystems is
     Double_rpSeries_Vectors.Clear(qx);
     Standard_Complex_Laur_Systems.Clear(q0);
     Standard_Complex_Laur_JacoMats.Clear(jm);
-  end Newton_Step;
+  end Newton_LU_Step;
+
+  function Filter_Count
+             ( cff : Standard_Complex_Vectors.Vector;
+               tol : double_float := 1.0e-12 ) return integer32 is
+
+    res : integer32 := 0;
+
+  begin
+    for i in cff'range loop
+      if AbsVal(cff(i)) > tol
+       then res := res + 1;
+      end if;
+    end loop;
+    return res;
+  end Filter_Count;
+
+  function Filter ( s : Double_Real_Power_Series.Series;
+                    tol : double_float := 1.0e-12 )
+                  return Double_Real_Power_Series.Series is
+
+    tdx : constant integer32 := Filter_Count(s.cff);
+    res : Double_Real_Power_Series.Series(tdx);
+    idx : integer32 := 0;
+
+  begin
+    res.cff(idx) := s.cff(idx);
+    for i in s.pwt'range loop
+      if AbsVal(s.cff(i)) > tol then
+        idx := idx + 1;
+        res.cff(idx) := s.cff(i);
+        res.pwt(idx) := s.pwt(i);
+      end if;
+    end loop;
+    return res;
+  end Filter;
+
+  function Filter ( s : Double_Real_Power_Series.Link_to_Series;
+                    tol : double_float := 1.0e-12 )
+                  return Double_Real_Power_Series.Link_to_Series is
+
+    use Double_Real_Power_Series;
+
+  begin
+    if s = null
+     then return s;
+     else return new Series'(Filter(s.all,tol));
+    end if;
+  end Filter;
+
+  procedure Newton_RP_Step ( q : in Double_rpSeries_PolySystems.Laur_Sys;
+                             x : in Double_rpSeries_Vectors.Vector;
+                             tdx : in integer32 ) is
+
+    dim : constant integer32 := x'last;
+    dx,qx,bx : Double_rpSeries_Vectors.Vector(1..dim);
+   -- jm : Double_rpSeries_JacoMatrices.Jaco_Mat(1..dim,1..dim)
+   --    := Double_rpSeries_JacoMatrices.Create(q);
+   -- Ax : Double_rpSeries_Matrices.Matrix(1..dim,1..dim);
+    q0 : Standard_Complex_Laur_Systems.Laur_Sys(1..dim)
+       := Constant_Coefficient_Terms(q);
+    jm : Standard_Complex_Laur_JacoMats.Jaco_Mat(1..dim,1..dim)
+       := Standard_Complex_Laur_JacoMats.Create(q0);
+    x0 : constant Standard_Complex_Vectors.Vector(1..dim)
+       := Constant_Coefficients(x);
+    A0 : constant Standard_Complex_Matrices.Matrix(1..dim,1..dim)
+       := Standard_Complex_Laur_JacoMats.Eval(jm,x0);
+   -- Xcff : Standard_Complex_Matrices.Matrix(1..dim,0..tdx);
+   -- Xpwr : Standard_Floating_Matrices.Matrix(1..dim,1..tdx);
+    Bcff,Xcff : Standard_Complex_VecVecs.VecVec(1..dim);
+    Bpwr,Xpwr : Standard_Floating_VecVecs.VecVec(1..dim);
+
+   -- use Double_Linear_rpSeries_Solver;
+
+  begin
+    for i in dx'range loop
+      dx(i) := Double_Real_Power_Series.Make(x(i).cff(0),0);
+    end loop;
+   -- Ax := Double_rpSeries_JacoMatrices.Eval(jm,dx);
+    for i in q'range loop
+      qx(i) := Double_rpSeries_PolyFunctions.Eval(q(i),dx);
+      bx(i) := Filter(qx(i));
+    end loop;
+    put_line("the random vector x :");
+    Test_Double_rpSeries_Arithmetic.Write(x);
+    put_line("the constant coefficients of x :");
+    Test_Double_rpSeries_Arithmetic.Write(dx);
+    put_line("the value of its constant coefficients :");
+   -- Test_Double_rpSeries_Arithmetic.Write(bx);
+   -- Real_Power_Series_Solver(Ax,bx,tdx,Xcff,Xpwr,2);
+   -- put_line("The computed coefficients of the solution series :");
+   -- for i in Xcff'range(1) loop
+   --   for j in Xcff'range(2) loop
+   --     Standard_Complex_Numbers_IO.put(Xcff(i,j)); new_line;
+   --   end loop;
+   -- end loop;
+   -- put_line("The computed powers of the solution series :");
+   -- for i in Xpwr'range(1) loop
+   --   for j in Xpwr'range(2) loop
+   --     Standard_Floating_Numbers_IO.put(Xpwr(i,j)); new_line;
+   --   end loop;
+   -- end loop;
+    Test_Double_rpSeries_Arithmetic.Write(qx);
+    for i in bx'range loop
+      Bcff(i) := new Standard_Complex_Vectors.Vector(bx(i).cff'range);
+      for j in bx(i).cff'range loop
+        Bcff(i)(j) := bx(i).cff(j);
+      end loop;
+      Bpwr(i) := new Standard_Floating_Vectors.Vector(bx(i).pwt'range);
+      for j in bx(i).pwt'range loop
+        Bpwr(i)(j) := bx(i).pwt(j);
+      end loop;
+    end loop;
+    Test_rpSeries_LU_Solver.Solve_Linear_System(A0,Bcff,Bpwr,Xcff,Xpwr);
+    put_line("The computed coefficients of the solution series :");
+    Standard_Complex_VecVecs_IO.put_line(Xcff);
+    put_line("The computed powers of the solution series :");
+    Standard_Floating_VecVecs_IO.put_line(Xpwr);
+    Double_rpSeries_Vectors.Clear(dx);
+    Double_rpSeries_Vectors.Clear(qx);
+    Double_rpSeries_Vectors.Clear(bx);
+    Standard_Complex_Laur_Systems.Clear(q0);
+    Standard_Complex_Laur_JacoMats.Clear(jm);
+   -- Double_rpSeries_JacoMatrices.Clear(jm);
+  end Newton_RP_Step;
 
   procedure Test_Newton_Steps ( dim,tdx,nbr : in integer32 ) is
 
@@ -305,7 +433,7 @@ package body Test_Double_rpSeries_PolySystems is
       := Make_Newton_Homotopy(dim,tdx,nbr,x);
 
   begin
-    Newton_Step(q,x,tdx);
+    Newton_LU_Step(q,x,tdx);
     Double_rpSeries_Vectors.Clear(x);
     Double_rpSeries_PolySystems.Clear(q);
   end Test_Newton_Steps;
@@ -318,7 +446,8 @@ package body Test_Double_rpSeries_PolySystems is
       := Make_Product_Homotopy(dim,tdx,nbr,x);
 
   begin
-    Newton_Step(q,x,tdx);
+    put_line("-> a random product homotopy :"); Write(q);
+    Newton_RP_Step(q,x,tdx);
     Double_rpSeries_Vectors.Clear(x);
     Double_rpSeries_PolySystems.Clear(q);
   end Test_Product_Steps;

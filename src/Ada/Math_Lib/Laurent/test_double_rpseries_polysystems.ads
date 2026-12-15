@@ -1,4 +1,5 @@
 with Standard_Integer_Numbers;          use Standard_Integer_Numbers;
+with Standard_Floating_Numbers;         use Standard_Floating_Numbers;
 with Standard_Complex_Vectors;
 with Standard_Complex_Laurentials;
 with Standard_Complex_Laur_Systems;
@@ -107,13 +108,43 @@ package Test_Double_rpSeries_PolySystems is
   --   where z(k) is the k-th component of a random series solution.
   --   Tests whether the random series solution gives a zero residual.
 
-  procedure Newton_Step ( q : in Double_rpSeries_PolySystems.Laur_Sys;
-                          x : in Double_rpSeries_Vectors.Vector;
-                          tdx : in integer32 );
+  procedure Newton_LU_Step ( q : in Double_rpSeries_PolySystems.Laur_Sys;
+                             x : in Double_rpSeries_Vectors.Vector;
+                             tdx : in integer32 );
 
   -- DESCRIPTION :
   --   Does one Newton step on the system with series coefficients
   --   truncated at index tdx, starting at the constants of x.
+  --   The LU factorization on the Jacobian matrix of the constant
+  --   coefficient terms of q is applied.
+
+  function Filter_Count
+             ( cff : Standard_Complex_Vectors.Vector;
+               tol : double_float := 1.0e-12 ) return integer32;
+
+  -- DESCRIPTION :
+  --   Returns the number of nonzero constants in cff,
+  --   with respect to the tolerance tol, for use as truncation index.
+
+  function Filter ( s : Double_Real_Power_Series.Series;
+                    tol : double_float := 1.0e-12 )
+                  return Double_Real_Power_Series.Series;
+  function Filter ( s : Double_Real_Power_Series.Link_to_Series;
+                    tol : double_float := 1.0e-12 )
+                  return Double_Real_Power_Series.Link_to_Series;
+
+  -- DESCRIPTION :
+  --   Returns the series with all coefficients 
+  --   of magnitude less than tol removed.
+
+  procedure Newton_RP_Step ( q : in Double_rpSeries_PolySystems.Laur_Sys;
+                             x : in Double_rpSeries_Vectors.Vector;
+                             tdx : in integer32 );
+
+  -- DESCRIPTION :
+  --   Does one Newton step on the system with series coefficients
+  --   truncated at index tdx, starting at the constants of x.
+  --   Evaluates the Jacobian matrix of q properly at the series.
 
   procedure Test_Newton_Steps ( dim,tdx,nbr : in integer32 );
 
