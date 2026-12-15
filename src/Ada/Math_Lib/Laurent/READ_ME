@@ -40,6 +40,7 @@ double_real_power_series_io      : basic output of real power series
 double_rpseries_ring             : ring of real power series
 double_rpseries_ring-ffield      : field of real power series
 double_rpseries_vectors          : vectors of real power series
+double_rpseries_vecvecs          : vectors of vectors of real power series
 double_rpseries_matrices         : matrices of real power series
 real_powered_series_io           : i/o of series with real powers
 test_real_powered_series         : tests i/o of real powered series
@@ -51,6 +52,8 @@ double_rpseries_monomials        : monomials with real power series coefficient
 double_rpseries_polynomials      : Laurent polynomials with series coefficients
 double_rpseries_polyfunctions    : Laurent poly functions with series coeffs
 double_rpseries_polysystems      : Laurent poly systems with series coeffs
+double_rpseries_polysysfun       : functions for series coeff poly systems
+double_rpseries_jacomatrices     : jacobians of series coeff poly systems
 test_double_rpseries_monomials   : test real power series coeff monomials
 test_double_rpseries_polynomials : test real power series coeff polynomials
 test_double_rpseries_polysystems : test real power series coeff poly systems
