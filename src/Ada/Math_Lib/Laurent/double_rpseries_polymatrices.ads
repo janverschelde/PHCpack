@@ -9,7 +9,7 @@ with Double_rpSeries_PolyFunctions;
 with Double_rpSeries_PolySystems;
 with Double_rpSeries_PolySysFun;
 
-package Double_rpSeries_JacoMatrices is
+package Double_rpSeries_PolyMatrices is
   new Generic_Laur_Jaco_Matrices(Double_rpSeries_Ring,
                                  Double_rpSeries_Ring.FField,
                                  Double_rpSeries_Vectors,
@@ -21,5 +21,5 @@ package Double_rpSeries_JacoMatrices is
                                  Double_rpSeries_PolySysFun);
 
 -- DESCRIPTION :
---   Defines Jacobian matrices for systems of Laurent polynomials, 
---   over the field of series with real exponents in double precision.
+--   Defines matrices of Laurent polynomials, over the field of series
+--   with real exponents in double precision.

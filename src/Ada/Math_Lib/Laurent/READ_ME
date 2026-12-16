@@ -53,7 +53,7 @@ double_rpseries_polynomials      : Laurent polynomials with series coefficients
 double_rpseries_polyfunctions    : Laurent poly functions with series coeffs
 double_rpseries_polysystems      : Laurent poly systems with series coeffs
 double_rpseries_polysysfun       : functions for series coeff poly systems
-double_rpseries_jacomatrices     : jacobians of series coeff poly systems
+double_rpseries_polymatrices     : matrices of series coefficient polynomials
 test_double_rpseries_monomials   : test real power series coeff monomials
 test_double_rpseries_polynomials : test real power series coeff polynomials
 test_double_rpseries_polysystems : test real power series coeff poly systems
