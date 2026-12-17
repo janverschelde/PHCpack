@@ -5,8 +5,10 @@ with Standard_Complex_Laurentials;
 with Standard_Complex_Laur_Systems;
 with Double_Real_Power_Series;
 with Double_rpSeries_Vectors;
+with Double_rpSeries_Matrices;
 with Double_rpSeries_Polynomials;
 with Double_rpSeries_PolySystems;
+with Double_rpSeries_PolyMatrices;
 
 package Test_Double_rpSeries_PolySystems is
 
@@ -18,6 +20,16 @@ package Test_Double_rpSeries_PolySystems is
 
   -- DESCRIPTION :
   --   Writes the polynomial system p.
+
+  procedure Write ( A : in Double_rpSeries_PolyMatrices.Jaco_Mat );
+
+  -- DESCRIPTION :
+  --   Writes the polynomials in the matrix A.
+
+  procedure Write ( A : in Double_rpSeries_Matrices.Matrix );
+
+  -- DESCRIPTION :
+  --   Writes the series in the matrix A.
 
   function Random_Make ( dim,tdx,nbr : in integer32 ) 
                        return Double_rpSeries_PolySystems.Laur_Sys;

@@ -15,10 +15,8 @@ with Standard_Complex_VecVecs;
 with Standard_Complex_VecVecs_IO;
 with Standard_Complex_Matrices;
 with Standard_Complex_Laur_JacoMats;
--- with Double_rpSeries_Matrices;
 -- with Double_Linear_rpSeries_Solver;
 with Double_rpSeries_PolyFunctions;
--- with Double_rpSeries_JacoMatrices;
 with Test_Double_rpSeries_Arithmetic;
 with Test_Double_rpSeries_Polynomials;
 with Test_rpSeries_LU_Solver;
@@ -30,6 +28,26 @@ package body Test_Double_rpSeries_PolySystems is
     for i in p'range loop
       put("polynomial "); put(i,1); put_line(" :");
       Test_Double_rpSeries_Polynomials.Write(p(i));
+    end loop;
+  end Write;
+
+  procedure Write ( A : in Double_rpSeries_PolyMatrices.Jaco_Mat ) is
+  begin
+    for i in A'range(1) loop
+      for j in A'range(2) loop
+        put("polynomial ["); put(i,1); put(","); put(j,1); put_line("] :");
+        Test_Double_rpSeries_Polynomials.Write(A(i,j));
+      end loop;
+    end loop;
+  end Write;
+
+  procedure Write ( A : in Double_rpSeries_Matrices.Matrix ) is
+  begin
+    for i in A'range(1) loop
+      for j in A'range(2) loop
+        put("series ["); put(i,1); put(","); put(j,1); put_line("] :");
+        Test_Double_rpSeries_Arithmetic.Write(A(i,j));
+      end loop;
     end loop;
   end Write;
 
@@ -354,10 +372,10 @@ package body Test_Double_rpSeries_PolySystems is
                              tdx : in integer32 ) is
 
     dim : constant integer32 := x'last;
-    dx,qx,bx : Double_rpSeries_Vectors.Vector(1..dim);
-   -- jm : Double_rpSeries_JacoMatrices.Jaco_Mat(1..dim,1..dim)
-   --    := Double_rpSeries_JacoMatrices.Create(q);
-   -- Ax : Double_rpSeries_Matrices.Matrix(1..dim,1..dim);
+    dx,qx,bx,y : Double_rpSeries_Vectors.Vector(1..dim);
+    jsm : Double_rpSeries_PolyMatrices.Jaco_Mat(1..dim,1..dim)
+        := Double_rpSeries_PolyMatrices.Create(q);
+    Ax : Double_rpSeries_Matrices.Matrix(1..dim,1..dim);
     q0 : Standard_Complex_Laur_Systems.Laur_Sys(1..dim)
        := Constant_Coefficient_Terms(q);
     jm : Standard_Complex_Laur_JacoMats.Jaco_Mat(1..dim,1..dim)
@@ -370,6 +388,7 @@ package body Test_Double_rpSeries_PolySystems is
    -- Xpwr : Standard_Floating_Matrices.Matrix(1..dim,1..tdx);
     Bcff,Xcff : Standard_Complex_VecVecs.VecVec(1..dim);
     Bpwr,Xpwr : Standard_Floating_VecVecs.VecVec(1..dim);
+    err : double_float;
 
    -- use Double_Linear_rpSeries_Solver;
 
@@ -377,7 +396,9 @@ package body Test_Double_rpSeries_PolySystems is
     for i in dx'range loop
       dx(i) := Double_Real_Power_Series.Make(x(i).cff(0),0);
     end loop;
-   -- Ax := Double_rpSeries_JacoMatrices.Eval(jm,dx);
+    Ax := Double_rpSeries_PolyMatrices.Eval(jsm,dx);
+    put_line("the Jacobian matrix :"); Write(jsm);
+    put_line("the Jacobian matrix evaluated at the constants :"); Write(Ax);
     for i in q'range loop
       qx(i) := Double_rpSeries_PolyFunctions.Eval(q(i),dx);
       bx(i) := Filter(qx(i));
@@ -387,7 +408,20 @@ package body Test_Double_rpSeries_PolySystems is
     put_line("the constant coefficients of x :");
     Test_Double_rpSeries_Arithmetic.Write(dx);
     put_line("the value of its constant coefficients :");
-   -- Test_Double_rpSeries_Arithmetic.Write(bx);
+    Test_Double_rpSeries_Arithmetic.Write(bx);
+    Double_rpSeries_Vectors.Copy(bx,y);
+    for i in y'range loop
+      y(i).cff(0) := x(i).cff(0);
+      for j in 1..tdx loop
+        y(i).cff(j) := -bx(i).cff(j)/A0(i,i);
+      end loop;
+    end loop;
+    put_line("the right hand side divided by the diagonal :");
+    Test_Double_rpSeries_Arithmetic.Write(y);
+    put_line("the random vector x :");
+    Test_Double_rpSeries_Arithmetic.Write(x);
+    err := Test_Double_rpSeries_Arithmetic.Difference_Sum(x,y);
+    put("-> the error :"); put(err,3); new_line;
    -- Real_Power_Series_Solver(Ax,bx,tdx,Xcff,Xpwr,2);
    -- put_line("The computed coefficients of the solution series :");
    -- for i in Xcff'range(1) loop
@@ -401,28 +435,27 @@ package body Test_Double_rpSeries_PolySystems is
    --     Standard_Floating_Numbers_IO.put(Xpwr(i,j)); new_line;
    --   end loop;
    -- end loop;
-    Test_Double_rpSeries_Arithmetic.Write(qx);
-    for i in bx'range loop
-      Bcff(i) := new Standard_Complex_Vectors.Vector(bx(i).cff'range);
-      for j in bx(i).cff'range loop
-        Bcff(i)(j) := bx(i).cff(j);
-      end loop;
-      Bpwr(i) := new Standard_Floating_Vectors.Vector(bx(i).pwt'range);
-      for j in bx(i).pwt'range loop
-        Bpwr(i)(j) := bx(i).pwt(j);
-      end loop;
-    end loop;
-    Test_rpSeries_LU_Solver.Solve_Linear_System(A0,Bcff,Bpwr,Xcff,Xpwr);
-    put_line("The computed coefficients of the solution series :");
-    Standard_Complex_VecVecs_IO.put_line(Xcff);
-    put_line("The computed powers of the solution series :");
-    Standard_Floating_VecVecs_IO.put_line(Xpwr);
+   -- for i in bx'range loop
+   --   Bcff(i) := new Standard_Complex_Vectors.Vector(bx(i).cff'range);
+   --   for j in bx(i).cff'range loop
+   --     Bcff(i)(j) := bx(i).cff(j);
+   --   end loop;
+   --   Bpwr(i) := new Standard_Floating_Vectors.Vector(bx(i).pwt'range);
+   --   for j in bx(i).pwt'range loop
+   --     Bpwr(i)(j) := bx(i).pwt(j);
+   --   end loop;
+   -- end loop;
+   -- Test_rpSeries_LU_Solver.Solve_Linear_System(A0,Bcff,Bpwr,Xcff,Xpwr);
+   -- put_line("The computed coefficients of the solution series :");
+   -- Standard_Complex_VecVecs_IO.put_line(Xcff);
+   -- put_line("The computed powers of the solution series :");
+   -- Standard_Floating_VecVecs_IO.put_line(Xpwr);
     Double_rpSeries_Vectors.Clear(dx);
     Double_rpSeries_Vectors.Clear(qx);
     Double_rpSeries_Vectors.Clear(bx);
     Standard_Complex_Laur_Systems.Clear(q0);
     Standard_Complex_Laur_JacoMats.Clear(jm);
-   -- Double_rpSeries_JacoMatrices.Clear(jm);
+    Double_rpSeries_PolyMatrices.Clear(jsm);
   end Newton_RP_Step;
 
   procedure Test_Newton_Steps ( dim,tdx,nbr : in integer32 ) is
