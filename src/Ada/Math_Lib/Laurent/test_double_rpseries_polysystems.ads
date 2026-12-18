@@ -163,12 +163,18 @@ package Test_Double_rpSeries_PolySystems is
   -- DESCRIPTION :
   --   Generates a random Newton homotopy and then attempts to
   --   recover the solution with Newton's method.
+  --   The recovery exploits the choice of all powers in [1.0, 2.0],
+  --   which makes that no sums or multiples of power occur and
+  --   then a simple LU factorization on a constant matrix suffices.
 
   procedure Test_Product_Steps ( dim,tdx,nbr : in integer32 );
 
   -- DESCRIPTION :
   --   Generates a random product homotopy and then attempts to
   --   recover the solution with Newton's method.
+  --   The recovery exploits the choice of all powers in [1.0, 2.0],
+  --   which makes that no sums or multiples of power occur and
+  --   no solution of a linear system is needed.
 
   procedure Main;
 

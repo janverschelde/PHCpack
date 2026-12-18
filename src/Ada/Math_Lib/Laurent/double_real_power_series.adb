@@ -1,4 +1,7 @@
 with unchecked_deallocation;
+with Ada.Text_IO;
+with Standard_Floating_Numbers_IO;
+with Standard_Complex_Numbers_IO;
 with Double_rpSeries_Operations;
 
 package body Double_Real_Power_Series is
@@ -306,21 +309,30 @@ package body Double_Real_Power_Series is
 
 -- REORDER A SERIES :
 
-  function max ( x,y : double_float ) return double_float is
+  function max ( x,y : double_float; threshold : double_float := 2.0 )
+               return double_float is
 
   -- DESCRIPTION :
   --   Returns the maximum of x and y to compute the maximum order.
+  --   The threshold ensures that no terms less than this threshold
+  --   are removed when computing the maximum order.
+
+    res : double_float;
 
   begin
     if x > y
-     then return x;
-     else return y;
+     then res := x;
+     else res := y;
+    end if;
+    if res < threshold
+     then return threshold;
+     else return res;
     end if;
   end max;
 
   procedure Reorder_Series
               ( op1a : in out Link_to_Series; result : in Series;
-                ordres : in double_float ) is
+                ordres : in double_float; vrblvl : in integer32 := 0 ) is
 
   -- DESCRIPTION :
   --   Cuts the terms of the result of an operation to the given order.
@@ -328,7 +340,8 @@ package body Double_Real_Power_Series is
   -- ON ENTRY :
   --   op1a     first operand of the operation with result as outcome;
   --   result   the outcome of an arithmetical operation;
-  --   ordres   maximum order of op1a and the second operand.
+  --   ordres   maximum order of op1a and the second operand;
+  --   vrblvl   is the verbose level.
  
   -- ON RETURN :
   --   op1a     terms with zero coefficients and exponents
@@ -338,6 +351,16 @@ package body Double_Real_Power_Series is
     iszero : boolean;
 
   begin
+    if vrblvl > 0 then
+      Ada.Text_IO.put_line("the input series result :");
+      Standard_Complex_Numbers_IO.put(result.cff(0)); Ada.Text_IO.new_line;
+      for i in result.pwt'range loop
+        Standard_Complex_Numbers_IO.put(result.cff(i));
+        Ada.Text_IO.put("  t**");
+        Standard_Floating_Numbers_IO.put(result.pwt(i));
+        Ada.Text_IO.new_line;
+      end loop;
+    end if;
     for i in result.pwt'range loop
       if -- ((REAL_PART(result.cff(i)) = 0.0) and
          --  (IMAG_PART(result.cff(i)) = 0.0)) or
@@ -372,6 +395,16 @@ package body Double_Real_Power_Series is
       Clear(op1a);
       op1a := new Series'(newres);
     end;
+    if vrblvl > 0 then
+      Ada.Text_IO.put_line("the output series :");
+      Standard_Complex_Numbers_IO.put(result.cff(0)); Ada.Text_IO.new_line;
+      for i in result.pwt'range loop
+        Standard_Complex_Numbers_IO.put(result.cff(i));
+        Ada.Text_IO.put("  t**");
+        Standard_Floating_Numbers_IO.put(result.pwt(i));
+        Ada.Text_IO.new_line;
+      end loop;
+    end if;
   end Reorder_Series;
 
 -- ARITHMETICAL OPERATORS :
