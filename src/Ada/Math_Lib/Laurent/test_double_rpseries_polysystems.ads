@@ -1,5 +1,6 @@
 with Standard_Integer_Numbers;          use Standard_Integer_Numbers;
 with Standard_Floating_Numbers;         use Standard_Floating_Numbers;
+with Standard_Complex_Numbers;          use Standard_Complex_Numbers;
 with Standard_Complex_Vectors;
 with Standard_Complex_Laurentials;
 with Standard_Complex_Laur_Systems;
@@ -119,6 +120,47 @@ package Test_Double_rpSeries_PolySystems is
   --   the k-th polynomial with the factor x(k) - z(k),
   --   where z(k) is the k-th component of a random series solution.
   --   Tests whether the random series solution gives a zero residual.
+
+  procedure Set_Constant_to_Zero
+              ( p : in Double_rpSeries_Polynomials.Poly );
+  procedure Set_Constant_to_Zero
+              ( p : in Double_rpSeries_PolySystems.Laur_Sys );
+
+  -- DESCRIPTION :
+  --   For every coefficient series in p, sets the constant term to zero.
+
+  function Make_Binomial
+             ( dim,idx : integer32; cst : Complex_Number )
+             return Double_rpSeries_Polynomials.Poly;
+
+  -- DESCRIPTION :
+  --   Returns the binomial x(1)*x(2)*..*x(idx) - cst.
+
+  function Make_Binomials
+             ( dim : integer32; cst : Standard_Complex_Vectors.Vector )
+             return Double_rpSeries_PolySystems.Laur_Sys;
+
+  -- DESCRIPTION :
+  --   Returns the system where the i-th equation is the binomial
+  --   x(1)*x(2)*..*x(i) - cst(i).
+
+  function Make_Polyhedral_Homotopy
+             ( dim,nbr : integer32; x : Double_rpSeries_Vectors.Vector )
+             return Double_rpSeries_PolySystems.Laur_Sys;
+
+  -- DESCRIPTION :
+  --   Makes a polyhedral homotopy of dimension dim,
+  --   with nbr monomials added to the binomial
+  --   which uses the constants of x.
+
+  procedure Test_Polyhedral_Setup ( dim,nbr : in integer32 );
+
+  -- DESCRIPTION :
+  --   A polyhedral homotopy starts with two binomials with constant
+  --   coefficients, with a number of monomials added where each
+  --   coefficient is t to some positive power in [1,2].
+  --   Generates a system of dimension dim, with nbr monomials with
+  --   coefficients as series truncated at index one.
 
   procedure Newton_LU_Step ( q : in Double_rpSeries_PolySystems.Laur_Sys;
                              x : in Double_rpSeries_Vectors.Vector;

@@ -3,19 +3,15 @@ with Communications_with_User;
 with Standard_Natural_Numbers;          use Standard_Natural_Numbers;
 with Standard_Integer_Numbers_IO;       use Standard_Integer_Numbers_IO;
 with Standard_Floating_Numbers_IO;      use Standard_Floating_Numbers_IO;
-with Standard_Complex_Numbers;          use Standard_Complex_Numbers;
--- with Standard_Complex_Numbers_IO;
 with Standard_Random_Numbers;
 with Standard_Integer_Vectors;
 with Standard_Floating_Vectors;
 with Standard_Floating_VecVecs;
 with Standard_Floating_VecVecs_IO;
--- with Standard_Floating_Matrices;
 with Standard_Complex_VecVecs;
 with Standard_Complex_VecVecs_IO;
 with Standard_Complex_Matrices;
 with Standard_Complex_Laur_JacoMats;
--- with Double_Linear_rpSeries_Solver;
 with Double_rpSeries_PolyFunctions;
 with Test_Double_rpSeries_Arithmetic;
 with Test_Double_rpSeries_Polynomials;
@@ -255,6 +251,118 @@ package body Test_Double_rpSeries_PolySystems is
     Double_rpSeries_PolySystems.Clear(p);
   end Test_Product_Homotopy;
 
+  procedure Set_Constant_to_Zero
+              ( p : in Double_rpSeries_Polynomials.Poly ) is
+
+    procedure Visit_Term ( t : in Double_rpSeries_Polynomials.Term;
+                           continue : out boolean ) is
+    begin
+      t.cf.cff(0) := Create(0.0);
+      continue := true;
+    end Visit_Term;
+    procedure Visit_Terms is
+      new Double_rpSeries_Polynomials.Visiting_Iterator(Visit_Term);
+
+  begin
+    Visit_Terms(p);
+  end Set_Constant_to_Zero;
+
+  procedure Set_Constant_to_Zero
+              ( p : in Double_rpSeries_PolySystems.Laur_Sys ) is
+  begin
+    for i in p'range loop
+      Set_Constant_to_Zero(p(i));
+    end loop;
+  end Set_Constant_to_Zero;
+
+  function Make_Binomial
+             ( dim,idx : integer32; cst : Complex_Number )
+             return Double_rpSeries_Polynomials.Poly is
+
+    res : Double_rpSeries_Polynomials.Poly;
+    trm : Double_rpSeries_Polynomials.Term;
+
+  begin
+    trm.dg := new Standard_Integer_Vectors.Vector'(1..dim => 0);
+    trm.cf := Double_Real_Power_Series.Make(Create(1.0),0);
+    for i in 1..idx loop
+      trm.dg(i) := 1;
+    end loop;
+    res := Double_rpSeries_Polynomials.Create(trm);
+    trm.cf := Double_Real_Power_Series.Make(cst,0);
+    for i in 1..idx loop
+      trm.dg(i) := 0;
+    end loop;
+    Double_rpSeries_Polynomials.Sub(res,trm);
+    Double_rpSeries_Polynomials.Clear(trm);
+    return res;
+  end Make_Binomial;
+
+  function Make_Binomials
+             ( dim : integer32; cst : Standard_Complex_Vectors.Vector )
+             return Double_rpSeries_PolySystems.Laur_Sys is
+
+    res : Double_rpSeries_PolySystems.Laur_Sys(1..dim);
+
+  begin
+    for i in 1..dim loop
+      res(i) := Make_Binomial(dim,i,cst(i));
+    end loop;
+    return res;
+  end Make_Binomials;
+
+  function Make_Polyhedral_Homotopy
+             ( dim,nbr : integer32; x : Double_rpSeries_Vectors.Vector )
+             return Double_rpSeries_PolySystems.Laur_Sys is
+
+    res : Double_rpSeries_PolySystems.Laur_Sys(1..dim);
+    p : Double_rpSeries_PolySystems.Laur_Sys(1..dim) := Random_Make(dim,1,nbr);
+    c : Standard_Complex_Vectors.Vector(1..dim);
+    b : Double_rpSeries_PolySystems.Laur_Sys(1..dim);
+
+    use Double_rpSeries_Polynomials;
+
+  begin
+    Set_Constant_to_Zero(p);
+    put_line("-> some random monomials :"); Write(p);
+    c(1) := x(1).cff(0);
+    for i in 2..dim loop
+      c(i) := c(i-1)*x(i).cff(0);
+    end loop;
+    b := Make_Binomials(dim,c);
+    put_line("-> the binomials :"); Write(b);
+    for i in res'range loop
+      res(i) := b(i) + p(i);
+    end loop;
+    Double_rpSeries_PolySystems.Clear(p);
+    Double_rpSeries_PolySystems.Clear(b);
+    return res;
+  end Make_Polyhedral_Homotopy;
+
+  procedure Test_Polyhedral_Setup ( dim,nbr : in integer32 ) is
+
+    x : Double_rpSeries_Vectors.Vector(1..dim)
+      := Test_Double_rpSeries_Arithmetic.Random_Series_Vector(1,dim,0,1.0);
+    q : Double_rpSeries_PolySystems.Laur_Sys(1..dim)
+      := Make_Polyhedral_Homotopy(dim,nbr,x);
+    x0,y : Double_rpSeries_Vectors.Vector(1..dim);
+
+  begin
+    put_line("-> a random vector :");
+    Test_Double_rpSeries_Arithmetic.Write(x);
+    put_line("-> the polyhedral homotopy :"); Write(q);
+    for i in x0'range loop
+      x0(i) := Double_Real_Power_Series.Make(x(i).cff(0),1);
+    end loop;
+    for i in q'range loop
+      y(i) := Double_rpSeries_PolyFunctions.Eval(q(i),x0);
+    end loop;
+    put_line("-> the polyhedral homotopy evaluated at constants :");
+    Test_Double_rpSeries_Arithmetic.Write(y);
+    Double_rpSeries_Vectors.Clear(x);
+    Double_rpSeries_PolySystems.Clear(q);
+  end Test_Polyhedral_Setup;
+
   procedure Newton_LU_Step ( q : in Double_rpSeries_PolySystems.Laur_Sys;
                              x : in Double_rpSeries_Vectors.Vector;
                              tdx : in integer32 ) is
@@ -477,8 +585,9 @@ package body Test_Double_rpSeries_PolySystems is
     put_line("  3. test Newton steps on random homotopy");
     put_line("  4. test a random product homotopy");
     put_line("  5. test Newton steps on a random product homotopy");
-    put("Type 1, 2, 3, 4, or 5 to select a test : ");
-    Communications_with_User.Ask_Alternative(ans,"12345");
+    put_line("  6. test setup of a random polyhedral homotopy");
+    put("Type 1, 2, 3, 4, 5, or 6 to select a test : ");
+    Communications_with_User.Ask_Alternative(ans,"123456");
     new_line;
     case ans is
       when '1' => Test_Random_Make(dim,tdx,nbr);
@@ -486,6 +595,7 @@ package body Test_Double_rpSeries_PolySystems is
       when '3' => Test_Newton_Steps(dim,tdx,nbr);
       when '4' => Test_Product_Homotopy(dim,tdx,nbr);
       when '5' => Test_Product_Steps(dim,tdx,nbr);
+      when '6' => Test_Polyhedral_Setup(dim,nbr);
       when others => null;
     end case;
     new_line;

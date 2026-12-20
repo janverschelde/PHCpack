@@ -1,3 +1,6 @@
+Sat 19 Dec 2026 : added setup of a random polyhedral homotopy to
+  test_double_rpseries_polysystems.
+
 Fri 18 Dec 2026 : to double_real_power_series.adb, added a threshold value
   when computing the maximum order, in order not to remove any powers below
   that threshold.  This fixed test_double_rpseries_polysystems.
