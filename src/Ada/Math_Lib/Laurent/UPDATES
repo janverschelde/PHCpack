@@ -1,4 +1,5 @@
-Tue 22 Dec 2026 : new package double_rpseries_functions.
+Tue 22 Dec 2026 : new package double_rpseries_functions.  Added computation 
+  of backward errors to test_double_rpseries_polysystems.adb.
 
 Mon 21 Dec 2026 : extended test_double_rpseries_polysystem with a first
   Newton step on the constants.

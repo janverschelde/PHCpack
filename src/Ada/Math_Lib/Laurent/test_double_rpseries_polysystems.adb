@@ -8,12 +8,15 @@ with Standard_Integer_Vectors;
 with Standard_Floating_Vectors;
 with Standard_Floating_VecVecs;
 with Standard_Floating_VecVecs_IO;
+with Standard_Complex_Vector_Norms;
 with Standard_Complex_VecVecs;
 with Standard_Complex_VecVecs_IO;
 with Standard_Complex_Matrices;
 with Standard_Complex_Laur_JacoMats;
+with Standard_Complex_Laur_SysFun;
 with Double_rpSeries_PolyFunctions;
 with Double_Linear_rpSeries_Solver;
+with Double_rpSeries_Functions;
 with Test_Double_rpSeries_Arithmetic;
 with Test_Double_rpSeries_Polynomials;
 with Test_rpSeries_LU_Solver;
@@ -562,6 +565,48 @@ package body Test_Double_rpSeries_PolySystems is
     Double_rpSeries_PolySystems.Clear(q);
   end Test_Product_Steps;
 
+  procedure Backward_Error
+              ( p : in Double_rpSeries_PolySystems.Laur_Sys;
+                z : in Double_rpSeries_Vectors.Vector;
+                t : in double_float ) is
+
+  -- DESCRIPTION :
+  --   Computes the backward errors of z evaluated at several values of t,
+  --   evaluated at the system p.
+  
+    zt : constant Standard_Complex_Vectors.Vector(z'range)
+       := Double_rpSeries_Functions.Eval(z,t);
+    pt : Standard_Complex_Laur_Systems.Laur_Sys(z'range)
+       := Double_rpSeries_Functions.Eval(p,t);
+    yz : constant Standard_Complex_Vectors.Vector(p'range)
+       := Standard_Complex_Laur_SysFun.Eval(pt,zt);
+    err : constant double_float
+        := Standard_Complex_Vector_Norms.Max_Norm(yz);
+
+  begin
+   put("-> max norm :"); put(err,2); new_line;
+    Standard_Complex_Laur_Systems.Clear(pt);
+  end Backward_Error;
+
+  procedure Backward_Errors
+              ( p : in Double_rpSeries_PolySystems.Laur_Sys;
+                z : in Double_rpSeries_Vectors.Vector ) is
+
+  -- DESCRIPTION :
+  --   Computes the backward errors of z evaluated at several values of t,
+  --   evaluated at the system p.
+
+  begin
+    put_line("computing the backward error for t = 0.1 ...");
+    Backward_Error(p,z,0.1);
+    put_line("computing the backward error for t = 0.01 ...");
+    Backward_Error(p,z,0.01);
+    put_line("computing the backward error for t = 0.001 ...");
+    Backward_Error(p,z,0.001);
+    put_line("computing the backward error for t = 0.0001 ...");
+    Backward_Error(p,z,0.0001);
+  end Backward_Errors;
+
   procedure Test_Polyhedral_Steps ( dim,tdx,nbr : in integer32 ) is
 
     x : Double_rpSeries_Vectors.Vector(1..dim)
@@ -596,6 +641,13 @@ package body Test_Double_rpSeries_PolySystems is
     end loop;
     put_line("after multiplying with invA0 :");
     Test_Double_rpSeries_Arithmetic.Write(fy);
+    for i in y'range loop
+      fy(i).cff(0) := x(i).cff(0);
+      for j in 1..fy(i).cff'last loop
+        fy(i).cff(j) := -fy(i).cff(j);
+      end loop;
+    end loop;
+    Backward_Errors(q,fy);
     Double_rpSeries_Vectors.Clear(x);
     Double_rpSeries_Vectors.Clear(dx);
     Double_rpSeries_Vectors.Clear(qx);
