@@ -13,6 +13,7 @@ with Standard_Complex_VecVecs_IO;
 with Standard_Complex_Matrices;
 with Standard_Complex_Laur_JacoMats;
 with Double_rpSeries_PolyFunctions;
+with Double_Linear_rpSeries_Solver;
 with Test_Double_rpSeries_Arithmetic;
 with Test_Double_rpSeries_Polynomials;
 with Test_rpSeries_LU_Solver;
@@ -561,6 +562,51 @@ package body Test_Double_rpSeries_PolySystems is
     Double_rpSeries_PolySystems.Clear(q);
   end Test_Product_Steps;
 
+  procedure Test_Polyhedral_Steps ( dim,tdx,nbr : in integer32 ) is
+
+    x : Double_rpSeries_Vectors.Vector(1..dim)
+      := Test_Double_rpSeries_Arithmetic.Random_Series_Vector(1,dim,0,1.0);
+    q : Double_rpSeries_PolySystems.Laur_Sys(1..dim)
+      := Make_Polyhedral_Homotopy(dim,nbr,x);
+    dx,qx,bx,y,fy : Double_rpSeries_Vectors.Vector(1..dim);
+    q0 : Standard_Complex_Laur_Systems.Laur_Sys(1..dim)
+       := Constant_Coefficient_Terms(q);
+    jm : Standard_Complex_Laur_JacoMats.Jaco_Mat(1..dim,1..dim)
+       := Standard_Complex_Laur_JacoMats.Create(q0);
+    x0 : constant Standard_Complex_Vectors.Vector(1..dim)
+       := Constant_Coefficients(x);
+    A0 : constant Standard_Complex_Matrices.Matrix(1..dim,1..dim)
+       := Standard_Complex_Laur_JacoMats.Eval(jm,x0);
+    invA0 : constant Standard_Complex_Matrices.Matrix(1..dim,1..dim)
+          := Double_Linear_rpSeries_Solver.Inverse(A0);
+
+  begin
+    for i in dx'range loop
+      dx(i) := Double_Real_Power_Series.Make(x(i).cff(0),tdx);
+    end loop;
+    for i in q'range loop
+      qx(i) := Double_rpSeries_PolyFunctions.Eval(q(i),dx);
+      bx(i) := Filter(qx(i));
+    end loop;
+    put_line("the right hand side :");
+    Test_Double_rpSeries_Arithmetic.Write(bx);
+    y := Double_Linear_rpSeries_Solver.Matrix_Multiply(invA0,bx);
+    for i in y'range loop
+      fy(i) := Filter(y(i));
+    end loop;
+    put_line("after multiplying with invA0 :");
+    Test_Double_rpSeries_Arithmetic.Write(fy);
+    Double_rpSeries_Vectors.Clear(x);
+    Double_rpSeries_Vectors.Clear(dx);
+    Double_rpSeries_Vectors.Clear(qx);
+    Double_rpSeries_Vectors.Clear(bx);
+    Double_rpSeries_Vectors.Clear(y);
+    Double_rpSeries_Vectors.Clear(fy);
+    Double_rpSeries_PolySystems.Clear(q);
+    Standard_Complex_Laur_Systems.Clear(q0);
+    Standard_Complex_Laur_JacoMats.Clear(jm);
+  end Test_Polyhedral_Steps;
+
   procedure Main is
 
     seed,dim,tdx,nbr : integer32 := 0;
@@ -586,8 +632,9 @@ package body Test_Double_rpSeries_PolySystems is
     put_line("  4. test a random product homotopy");
     put_line("  5. test Newton steps on a random product homotopy");
     put_line("  6. test setup of a random polyhedral homotopy");
-    put("Type 1, 2, 3, 4, 5, or 6 to select a test : ");
-    Communications_with_User.Ask_Alternative(ans,"123456");
+    put_line("  7. test Newtonon random polyhedral homotopy");
+    put("Type 1, 2, 3, 4, 5, 6, or 7 to select a test : ");
+    Communications_with_User.Ask_Alternative(ans,"1234567");
     new_line;
     case ans is
       when '1' => Test_Random_Make(dim,tdx,nbr);
@@ -596,6 +643,7 @@ package body Test_Double_rpSeries_PolySystems is
       when '4' => Test_Product_Homotopy(dim,tdx,nbr);
       when '5' => Test_Product_Steps(dim,tdx,nbr);
       when '6' => Test_Polyhedral_Setup(dim,nbr);
+      when '7' => Test_Polyhedral_Steps(dim,tdx,nbr);
       when others => null;
     end case;
     new_line;

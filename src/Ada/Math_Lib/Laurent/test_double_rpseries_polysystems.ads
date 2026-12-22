@@ -218,6 +218,12 @@ package Test_Double_rpSeries_PolySystems is
   --   which makes that no sums or multiples of power occur and
   --   no solution of a linear system is needed.
 
+  procedure Test_Polyhedral_Steps ( dim,tdx,nbr : in integer32 );
+
+  -- DESCRIPTION :
+  --   Generates a random polyhedral homotopy with powers of
+  --   the coefficients in [1.0, 2.0].  Runs Newton's method.
+
   procedure Main;
 
   -- DESCRIPTION :
