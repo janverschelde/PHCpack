@@ -22,6 +22,13 @@ package Double_Real_Power_Series is
   end record;
   type Link_to_Series is access Series;
 
+  precision_threshold : double_float := 2.0;
+  -- The precision of a series s is the last power,
+  -- that is: the value of s.pwt(tdx).
+  -- The result of an arithmetical operation is truncated to the maximum
+  -- precision of the operands, with the minimum order determined by
+  -- the value of precision_threshold.
+
 -- CONSTRUCTORS :
 
   function Make ( x : integer ) return Series;

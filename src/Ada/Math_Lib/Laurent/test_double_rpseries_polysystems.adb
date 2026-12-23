@@ -624,6 +624,7 @@ package body Test_Double_rpSeries_PolySystems is
        := Standard_Complex_Laur_JacoMats.Eval(jm,x0);
     invA0 : constant Standard_Complex_Matrices.Matrix(1..dim,1..dim)
           := Double_Linear_rpSeries_Solver.Inverse(A0);
+    ans : character;
 
   begin
     for i in dx'range loop
@@ -648,6 +649,20 @@ package body Test_Double_rpSeries_PolySystems is
       end loop;
     end loop;
     Backward_Errors(q,fy);
+    new_line;
+    put("Continue ? (y/n) ");
+    Communications_with_User.Ask_Yes_or_No(ans);
+    if ans = 'y' then
+      Double_Real_Power_Series.precision_threshold := 3.0;
+      Double_rpSeries_Vectors.Clear(qx);
+      Double_rpSeries_Vectors.Clear(bx);
+      for i in q'range loop
+        qx(i) := Double_rpSeries_PolyFunctions.Eval(q(i),fy);
+        bx(i) := Filter(qx(i));
+      end loop;
+      put_line("the right hand side :");
+      Test_Double_rpSeries_Arithmetic.Write(bx);
+    end if;
     Double_rpSeries_Vectors.Clear(x);
     Double_rpSeries_Vectors.Clear(dx);
     Double_rpSeries_Vectors.Clear(qx);

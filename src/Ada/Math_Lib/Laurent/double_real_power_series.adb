@@ -309,7 +309,8 @@ package body Double_Real_Power_Series is
 
 -- REORDER A SERIES :
 
-  function max ( x,y : double_float; threshold : double_float := 2.0 )
+  function max ( x,y : double_float;
+                 threshold : double_float := precision_threshold )
                return double_float is
 
   -- DESCRIPTION :

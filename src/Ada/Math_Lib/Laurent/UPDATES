@@ -1,3 +1,8 @@
+Wed 23 Dec 2026 : in double_real_power_series, exposed the precision
+  threshold as a variable in the package specification, to allow for 
+  the computation of the higher order terms.  Raised that threshold to 3.0 
+  in the next Newton step in test_double_rpseries_polysystems.adb.
+
 Tue 22 Dec 2026 : new package double_rpseries_functions.  Added computation 
   of backward errors to test_double_rpseries_polysystems.adb.
 
