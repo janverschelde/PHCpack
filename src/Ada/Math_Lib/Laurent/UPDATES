@@ -1,3 +1,6 @@
+Sat 26 Dec 2026 : patched double_real_power_series.adb for constraint_error
+  when evaluation Jacobian in test_double_rpseries_polysystems.adb.
+
 Wed 23 Dec 2026 : in double_real_power_series, exposed the precision
   threshold as a variable in the package specification, to allow for 
   the computation of the higher order terms.  Raised that threshold to 3.0 

@@ -387,6 +387,7 @@ package body Double_Real_Power_Series is
     begin
       newres.cff(0) := result.cff(0);
       for i in newres.pwt'range loop
+        exit when (i > result.pwt'last); -- patch for constraint_error ...
         newres.cff(i) := result.cff(i);
         newres.pwt(i) := result.pwt(i);
       end loop;

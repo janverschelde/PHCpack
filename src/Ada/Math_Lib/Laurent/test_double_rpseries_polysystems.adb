@@ -653,15 +653,25 @@ package body Test_Double_rpSeries_PolySystems is
     put("Continue ? (y/n) ");
     Communications_with_User.Ask_Yes_or_No(ans);
     if ans = 'y' then
-      Double_Real_Power_Series.precision_threshold := 3.0;
-      Double_rpSeries_Vectors.Clear(qx);
-      Double_rpSeries_Vectors.Clear(bx);
-      for i in q'range loop
-        qx(i) := Double_rpSeries_PolyFunctions.Eval(q(i),fy);
-        bx(i) := Filter(qx(i));
-      end loop;
-      put_line("the right hand side :");
-      Test_Double_rpSeries_Arithmetic.Write(bx);
+      declare
+        jsm : Double_rpSeries_PolyMatrices.Jaco_Mat(1..dim,1..dim)
+            := Double_rpSeries_PolyMatrices.Create(q);
+        Ax : Double_rpSeries_Matrices.Matrix(1..dim,1..dim);
+      begin
+        Double_Real_Power_Series.precision_threshold := 3.0;
+        Double_rpSeries_Vectors.Clear(qx);
+        Double_rpSeries_Vectors.Clear(bx);
+        for i in q'range loop
+          qx(i) := Double_rpSeries_PolyFunctions.Eval(q(i),fy);
+          bx(i) := Filter(qx(i));
+        end loop;
+        put_line("the right hand side :");
+        Test_Double_rpSeries_Arithmetic.Write(bx);
+        Ax := Double_rpSeries_PolyMatrices.Eval(jsm,fy);
+        put_line("the evaluated Jacobian matrix :"); Write(Ax);
+        Double_rpSeries_PolyMatrices.Clear(jsm);
+        Double_rpSeries_Matrices.Clear(Ax);
+      end;
     end if;
     Double_rpSeries_Vectors.Clear(x);
     Double_rpSeries_Vectors.Clear(dx);
